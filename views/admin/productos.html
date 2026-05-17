@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Productos — TiendaPC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/public/css/style.css">
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+
+  <nav class="bg-blue-800 text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="/views/admin/dashboard.html" class="text-xl font-bold tracking-tight flex items-center gap-2">🖥️ TiendaPC Admin</a>
+      <div class="flex items-center gap-4 text-sm">
+        <a href="/views/admin/dashboard.html" class="hover:text-blue-200 transition">Dashboard</a>
+        <a href="/views/index.html" class="hover:text-blue-200 transition">Tienda</a>
+        <div id="nav-auth"></div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="flex-1 max-w-7xl mx-auto px-4 py-8 w-full">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <h1 class="text-2xl font-bold text-gray-900">Gestión de productos</h1>
+      <button onclick="abrirModal()" class="bg-blue-600 text-white px-5 py-2.5 rounded-xl font-medium hover:bg-blue-700 transition shadow-md">
+        + Nuevo producto
+      </button>
+    </div>
+    <div id="alert" class="hidden"></div>
+
+    <div class="bg-white rounded-xl shadow-md overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 border-b border-gray-200">
+            <tr>
+              <th class="text-left p-4 font-medium text-gray-600">Producto</th>
+              <th class="p-4 font-medium text-gray-600">Categoría</th>
+              <th class="p-4 font-medium text-gray-600">Precio</th>
+              <th class="p-4 font-medium text-gray-600">Stock</th>
+              <th class="p-4 font-medium text-gray-600">Estado</th>
+              <th class="p-4 font-medium text-gray-600">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-productos">
+            <tr><td colspan="6" class="p-8 text-center text-gray-400">Cargando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <div id="modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop bg-black/40">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto animate-fade-in">
+      <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+        <h2 id="modal-titulo" class="text-xl font-bold text-gray-900">Nuevo producto</h2>
+        <button onclick="cerrarModal()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+      </div>
+      <form id="form-producto" class="p-6 space-y-4">
+        <input type="hidden" id="producto-id">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+          <input type="text" id="nombre" required
+            class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
+          <textarea id="descripcion" rows="3"
+            class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Precio (S/.)</label>
+            <input type="number" id="precio" step="0.01" min="0" required
+              class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Stock</label>
+            <input type="number" id="stock" min="0" required
+              class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Categoría</label>
+          <select id="categoria_id" class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+            <option value="">Sin categoría</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">URL de imagen</label>
+          <input type="url" id="imagen_url" placeholder="https://..."
+            class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div id="campo-activo" class="hidden">
+          <label class="flex items-center gap-2 text-sm text-gray-700">
+            <input type="checkbox" id="activo" checked class="rounded text-blue-600">
+            Producto activo en catálogo
+          </label>
+        </div>
+        <button type="submit" id="btn-guardar"
+          class="w-full bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 transition shadow-md">
+          Guardar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <footer class="bg-blue-900 text-blue-200 text-center py-4 text-sm mt-auto">
+    © 2025 TiendaPC — Sistema universitario
+  </footer>
+
+  <script src="/public/js/api.js"></script>
+  <script src="/public/js/auth.js"></script>
+  <script>
+    if (!requiereAdmin()) throw new Error('redirect');
+
+    let categorias = [];
+    const productosMap = {};
+
+    async function cargarCategorias() {
+      const res = await api.get('/productos/categorias');
+      if (res.success) {
+        categorias = res.data;
+        const select = document.getElementById('categoria_id');
+        categorias.forEach((c) => {
+          const opt = document.createElement('option');
+          opt.value = c.id;
+          opt.textContent = c.nombre;
+          select.appendChild(opt);
+        });
+      }
+    }
+
+    async function cargarProductos() {
+      try {
+        const res = await api.get('/productos/admin/lista');
+        const tbody = document.getElementById('tabla-productos');
+        if (!res.success || res.data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-gray-400">No hay productos</td></tr>';
+          return;
+        }
+        res.data.forEach((p) => { productosMap[p.id] = p; });
+        tbody.innerHTML = res.data.map((p) => `
+          <tr class="border-b border-gray-100 hover:bg-gray-50">
+            <td class="p-4">
+              <div class="flex items-center gap-3">
+                <img src="${p.imagen_url || '/public/img/placeholder.svg'}" class="w-10 h-10 rounded object-cover" onerror="this.src='/public/img/placeholder.svg'">
+                <span class="font-medium text-gray-900">${p.nombre}</span>
+              </div>
+            </td>
+            <td class="p-4 text-gray-600">${p.categoria || '—'}</td>
+            <td class="p-4">S/. ${formatPrecio(p.precio)}</td>
+            <td class="p-4">${p.stock}</td>
+            <td class="p-4">
+              <span class="px-2.5 py-1 rounded-full text-xs font-medium ${p.activo ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                ${p.activo ? 'Activo' : 'Inactivo'}
+              </span>
+            </td>
+            <td class="p-4 space-x-2">
+              <button onclick="editar(${p.id})" class="text-blue-600 hover:underline text-sm font-medium">Editar</button>
+              <button onclick="eliminar(${p.id})" class="text-red-600 hover:underline text-sm font-medium">Eliminar</button>
+            </td>
+          </tr>`).join('');
+      } catch (e) {
+        showAlert(e.message);
+      }
+    }
+
+    function abrirModal() {
+      document.getElementById('modal').classList.remove('hidden');
+      document.getElementById('modal-titulo').textContent = 'Nuevo producto';
+      document.getElementById('form-producto').reset();
+      document.getElementById('producto-id').value = '';
+      document.getElementById('campo-activo').classList.add('hidden');
+    }
+
+    function cerrarModal() {
+      document.getElementById('modal').classList.add('hidden');
+    }
+
+    function editar(id) {
+      const p = productosMap[id];
+      if (!p) return;
+      document.getElementById('modal').classList.remove('hidden');
+      document.getElementById('modal-titulo').textContent = 'Editar producto';
+      document.getElementById('producto-id').value = p.id;
+      document.getElementById('nombre').value = p.nombre;
+      document.getElementById('descripcion').value = p.descripcion || '';
+      document.getElementById('precio').value = p.precio;
+      document.getElementById('stock').value = p.stock;
+      document.getElementById('categoria_id').value = p.categoria_id || '';
+      document.getElementById('imagen_url').value = p.imagen_url || '';
+      document.getElementById('activo').checked = !!p.activo;
+      document.getElementById('campo-activo').classList.remove('hidden');
+    }
+
+    document.getElementById('form-producto').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-guardar');
+      btn.disabled = true;
+      const id = document.getElementById('producto-id').value;
+      const body = {
+        nombre: document.getElementById('nombre').value.trim(),
+        descripcion: document.getElementById('descripcion').value.trim(),
+        precio: parseFloat(document.getElementById('precio').value),
+        stock: parseInt(document.getElementById('stock').value, 10),
+        categoria_id: document.getElementById('categoria_id').value || null,
+        imagen_url: document.getElementById('imagen_url').value.trim(),
+      };
+      if (id) body.activo = document.getElementById('activo').checked ? 1 : 0;
+
+      try {
+        if (id) {
+          await api.put(`/productos/${id}`, body);
+          showAlert('Producto actualizado', 'exito');
+        } else {
+          await api.post('/productos', body);
+          showAlert('Producto creado', 'exito');
+        }
+        cerrarModal();
+        cargarProductos();
+      } catch (err) {
+        showAlert(err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function eliminar(id) {
+      if (!confirm('¿Desactivar este producto del catálogo?')) return;
+      try {
+        await api.delete(`/productos/${id}`);
+        showAlert('Producto desactivado', 'exito');
+        cargarProductos();
+      } catch (e) {
+        showAlert(e.message);
+      }
+    }
+
+    cargarCategorias();
+    cargarProductos();
+  </script>
+</body>
+</html>
+
+
