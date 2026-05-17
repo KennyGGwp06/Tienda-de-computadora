@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detalle del producto — TiendaPC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/public/css/style.css">
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+  <nav class="bg-blue-800 text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="/views/index.html" class="text-xl font-bold tracking-tight flex items-center gap-2">🖥️ TiendaPC</a>
+      <div class="flex items-center gap-4">
+        <a href="/views/index.html" class="hover:text-blue-200 transition text-sm">← Catálogo</a>
+        <a href="/views/carrito.html" class="hover:text-blue-200 transition text-sm flex items-center gap-1">
+          🛒 <span id="cart-count" class="bg-red-500 text-white text-xs rounded-full px-1.5 min-w-[1.25rem] text-center">0</span>
+        </a>
+        <div id="nav-auth"></div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="flex-1 max-w-7xl mx-auto px-4 py-8 w-full">
+    <div id="alert" class="hidden"></div>
+    <div id="contenido" class="animate-fade-in">
+      <div id="loading" class="bg-white rounded-2xl shadow-lg p-8">
+        <div class="skeleton h-96 rounded-xl max-w-lg mx-auto"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bg-blue-900 text-blue-200 text-center py-4 text-sm mt-auto">
+    © 2025 TiendaPC — Sistema universitario
+  </footer>
+
+  <script src="/public/js/api.js"></script>
+  <script src="/public/js/auth.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('id');
+    if (!id) window.location.href = '/views/index.html';
+
+    async function cargarDetalle() {
+      try {
+        const res = await api.get(`/productos/${id}`);
+        if (!res.success) throw new Error(res.error);
+        const p = res.data;
+        const img = p.imagen_url || '/public/img/placeholder.svg';
+        const stockBajo = p.stock <= 5;
+        const sinStock = p.stock < 1;
+
+        document.getElementById('contenido').innerHTML = `
+          <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+            <div class="grid md:grid-cols-2 gap-0">
+              <div class="bg-gray-100 p-6 flex items-center justify-center">
+                <img src="${img}" alt="${p.nombre}" class="max-h-96 w-full object-contain rounded-lg"
+                     onerror="this.src='/public/img/placeholder.svg'">
+              </div>
+              <div class="p-8 md:p-10 flex flex-col">
+                <span class="text-xs text-blue-600 font-medium uppercase tracking-wide">${p.categoria || 'General'}</span>
+                <h1 class="text-3xl font-bold text-gray-900 mt-2">${p.nombre}</h1>
+                <p class="text-gray-600 mt-4 leading-relaxed flex-1">${p.descripcion || 'Sin descripción.'}</p>
+                <div class="mt-6 flex items-center gap-3">
+                  <span class="text-4xl font-bold text-blue-700">S/. ${formatPrecio(p.precio)}</span>
+                  ${stockBajo && !sinStock ? '<span class="text-yellow-600 text-sm font-medium">¡Últimas unidades!</span>' : ''}
+                </div>
+                <p class="mt-2 text-sm ${sinStock ? 'text-red-600 font-medium' : 'text-gray-500'}">
+                  ${sinStock ? 'Sin stock disponible' : `Stock disponible: ${p.stock} unidades`}
+                </p>
+                <div class="mt-8 flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
+                  <div class="flex items-center border border-gray-300 rounded-lg overflow-hidden w-fit">
+                    <button type="button" onclick="cambiarCantidad(-1)" class="px-4 py-2 hover:bg-gray-100 text-lg font-bold">−</button>
+                    <input type="number" id="cantidad" value="1" min="1" max="${p.stock}"
+                      class="w-16 text-center border-x border-gray-300 py-2 focus:outline-none">
+                    <button type="button" onclick="cambiarCantidad(1)" class="px-4 py-2 hover:bg-gray-100 text-lg font-bold">+</button>
+                  </div>
+                  <button id="btn-agregar" onclick="agregar()" ${sinStock ? 'disabled' : ''}
+                    class="flex-1 bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 active:scale-95 transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed">
+                    ${sinStock ? 'Agotado' : 'Agregar al carrito'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>`;
+
+        window.productoStock = p.stock;
+        window.productoId = p.id;
+      } catch (e) {
+        showAlert(e.message || 'Producto no encontrado');
+        setTimeout(() => { window.location.href = '/views/index.html'; }, 2000);
+      }
+    }
+
+    function cambiarCantidad(delta) {
+      const input = document.getElementById('cantidad');
+      let val = parseInt(input.value, 10) + delta;
+      val = Math.max(1, Math.min(val, window.productoStock || 1));
+      input.value = val;
+    }
+
+    async function agregar() {
+      if (!requiereLogin()) return;
+      const btn = document.getElementById('btn-agregar');
+      const cantidad = parseInt(document.getElementById('cantidad').value, 10);
+      btn.disabled = true;
+      try {
+        await api.post('/carrito', { producto_id: window.productoId, cantidad });
+        showAlert('Agregado al carrito correctamente', 'exito');
+        actualizarContadorCarrito();
+      } catch (e) {
+        showAlert(e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    cargarDetalle();
+  </script>
+</body>
+</html>
+
+
+
+

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro — TiendaPC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/public/css/style.css">
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+  <nav class="bg-blue-800 text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="/views/index.html" class="text-xl font-bold tracking-tight flex items-center gap-2">🖥️ TiendaPC</a>
+      <a href="/views/login.html" class="text-sm hover:text-blue-200 transition">Ya tengo cuenta</a>
+    </div>
+  </nav>
+
+  <main class="flex-1 flex items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md">
+      <div class="bg-white rounded-2xl shadow-lg p-8 animate-fade-in">
+        <div class="text-center mb-8">
+          <p class="text-4xl mb-2">✨</p>
+          <h1 class="text-2xl font-bold text-gray-900">Crear cuenta</h1>
+          <p class="text-gray-500 text-sm mt-1">Únete a TiendaPC universitaria</p>
+        </div>
+
+        <div id="alert" class="hidden"></div>
+
+        <form id="form-registro" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Nombre completo</label>
+            <input type="text" id="nombre" required minlength="2" placeholder="Juan Pérez"
+              class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <input type="email" id="email" required placeholder="tu@email.com"
+              class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
+            <input type="password" id="password" required minlength="6" placeholder="Mínimo 6 caracteres"
+              class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Confirmar contraseña</label>
+            <input type="password" id="password2" required minlength="6" placeholder="Repite tu contraseña"
+              class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+          </div>
+          <button type="submit" id="btn-registro"
+            class="w-full bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 active:scale-95 transition-all duration-150 shadow-md mt-2">
+            Registrarme
+          </button>
+        </form>
+
+        <p class="text-center text-sm text-gray-500 mt-6">
+          ¿Ya tienes cuenta?
+          <a href="/views/login.html" class="text-blue-600 font-medium hover:underline">Inicia sesión</a>
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bg-blue-900 text-blue-200 text-center py-4 text-sm mt-auto">
+    © 2025 TiendaPC — Sistema universitario
+  </footer>
+
+  <script src="/public/js/api.js"></script>
+  <script src="/public/js/auth.js"></script>
+  <script>
+    if (estaLogueado()) window.location.href = '/views/index.html';
+
+    document.getElementById('form-registro').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const password = document.getElementById('password').value;
+      const password2 = document.getElementById('password2').value;
+      if (password !== password2) {
+        showAlert('Las contraseñas no coinciden');
+        return;
+      }
+
+      const btn = document.getElementById('btn-registro');
+      btn.disabled = true;
+      btn.textContent = 'Registrando...';
+
+      try {
+        const res = await api.post('/auth/registro', {
+          nombre: document.getElementById('nombre').value.trim(),
+          email: document.getElementById('email').value.trim(),
+          password,
+        });
+        if (res.success) {
+          localStorage.setItem('token', res.data.token);
+          localStorage.setItem('usuario', JSON.stringify(res.data.usuario));
+          window.location.href = '/views/index.html';
+        } else {
+          showAlert(res.error || 'Error al registrarse');
+        }
+      } catch (err) {
+        showAlert(err.message || 'Error al registrarse');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Registrarme';
+      }
+    });
+  </script>
+</body>
+</html>
+
+
+
+
+

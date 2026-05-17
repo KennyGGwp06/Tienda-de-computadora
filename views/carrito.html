@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carrito — TiendaPC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/public/css/style.css">
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+  <nav class="bg-blue-800 text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="/views/index.html" class="text-xl font-bold tracking-tight flex items-center gap-2">🖥️ TiendaPC</a>
+      <div class="flex items-center gap-4">
+        <a href="/views/index.html" class="hover:text-blue-200 transition text-sm">Productos</a>
+        <div id="nav-auth"></div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="flex-1 max-w-7xl mx-auto px-4 py-8 w-full">
+    <h1 class="text-2xl font-bold text-gray-900 mb-6">🛒 Tu carrito</h1>
+    <div id="alert" class="hidden"></div>
+
+    <div id="vacio" class="hidden bg-white rounded-xl shadow-md p-12 text-center">
+      <p class="text-6xl mb-4">🛒</p>
+      <p class="text-gray-600 mb-6">Tu carrito está vacío</p>
+      <a href="/views/index.html" class="inline-block bg-blue-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-blue-700 transition">Ver productos</a>
+    </div>
+
+    <div id="carrito-contenido" class="hidden grid lg:grid-cols-3 gap-8">
+      <div class="lg:col-span-2 bg-white rounded-xl shadow-md overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th class="text-left p-4 font-medium text-gray-600">Producto</th>
+                <th class="p-4 font-medium text-gray-600">Precio</th>
+                <th class="p-4 font-medium text-gray-600">Cantidad</th>
+                <th class="p-4 font-medium text-gray-600">Subtotal</th>
+                <th class="p-4"></th>
+              </tr>
+            </thead>
+            <tbody id="tabla-items"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl shadow-md p-6 h-fit">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Resumen</h2>
+        <div class="flex justify-between text-gray-600 mb-2">
+          <span>Subtotal</span>
+          <span id="subtotal">S/. 0.00</span>
+        </div>
+        <div class="border-t border-gray-200 my-4"></div>
+        <div class="flex justify-between text-xl font-bold text-gray-900 mb-6">
+          <span>Total</span>
+          <span id="total" class="text-blue-700">S/. 0.00</span>
+        </div>
+        <a id="btn-checkout" href="/views/checkout.html"
+          class="block w-full text-center bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 active:scale-95 transition-all shadow-md">
+          Ir al checkout
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bg-blue-900 text-blue-200 text-center py-4 text-sm mt-auto">
+    © 2025 TiendaPC — Sistema universitario
+  </footer>
+
+  <script src="/public/js/api.js"></script>
+  <script src="/public/js/auth.js"></script>
+  <script>
+    if (!requiereLogin()) throw new Error('redirect');
+
+    async function cargarCarrito() {
+      try {
+        const res = await api.get('/carrito');
+        if (!res.success || res.data.length === 0) {
+          document.getElementById('vacio').classList.remove('hidden');
+          return;
+        }
+
+        const tbody = document.getElementById('tabla-items');
+        tbody.innerHTML = res.data.map((item) => {
+          const sub = item.cantidad * parseFloat(item.precio_unitario);
+          const img = item.imagen_url || '/public/img/placeholder.svg';
+          return `
+            <tr class="border-b border-gray-100 hover:bg-gray-50">
+              <td class="p-4">
+                <div class="flex items-center gap-3">
+                  <img src="${img}" alt="" class="w-14 h-14 object-cover rounded-lg" onerror="this.src='/public/img/placeholder.svg'">
+                  <span class="font-medium text-gray-900">${item.nombre}</span>
+                </div>
+              </td>
+              <td class="p-4 text-gray-600">S/. ${formatPrecio(item.precio_unitario)}</td>
+              <td class="p-4">
+                <input type="number" value="${item.cantidad}" min="1" max="${item.stock}"
+                  onchange="actualizarCantidad(${item.id}, this)"
+                  class="w-16 border border-gray-300 rounded-lg px-2 py-1 text-center">
+              </td>
+              <td class="p-4 font-medium">S/. ${formatPrecio(sub)}</td>
+              <td class="p-4">
+                <button onclick="eliminarItem(${item.id})" class="text-red-500 hover:text-red-700 text-sm font-medium">Eliminar</button>
+              </td>
+            </tr>`;
+        }).join('');
+
+        document.getElementById('subtotal').textContent = `S/. ${formatPrecio(res.subtotal)}`;
+        document.getElementById('total').textContent = `S/. ${formatPrecio(res.subtotal)}`;
+        document.getElementById('carrito-contenido').classList.remove('hidden');
+        actualizarContadorCarrito();
+      } catch (e) {
+        if (e.message !== 'redirect') showAlert(e.message || 'Error al cargar carrito');
+      }
+    }
+
+    async function actualizarCantidad(id, input) {
+      input.disabled = true;
+      try {
+        await api.put(`/carrito/${id}`, { cantidad: parseInt(input.value, 10) });
+        cargarCarrito();
+      } catch (e) {
+        showAlert(e.message);
+        cargarCarrito();
+      }
+    }
+
+    async function eliminarItem(id) {
+      try {
+        await api.delete(`/carrito/${id}`);
+        cargarCarrito();
+        actualizarContadorCarrito();
+      } catch (e) {
+        showAlert(e.message);
+      }
+    }
+
+    cargarCarrito();
+  </script>
+</body>
+</html>
+
+
+

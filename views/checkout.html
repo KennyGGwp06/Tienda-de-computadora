@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout — TiendaPC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/public/css/style.css">
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+  <nav class="bg-blue-800 text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="/views/index.html" class="text-xl font-bold tracking-tight flex items-center gap-2">🖥️ TiendaPC</a>
+      <div id="nav-auth"></div>
+    </div>
+  </nav>
+
+  <main class="flex-1 max-w-7xl mx-auto px-4 py-8 w-full">
+    <h1 class="text-2xl font-bold text-gray-900 mb-2">Confirmar pedido</h1>
+    <p class="text-gray-500 mb-6">Completa tu dirección de entrega</p>
+    <div id="alert" class="hidden"></div>
+
+    <div class="grid lg:grid-cols-2 gap-8">
+      <div class="bg-white rounded-xl shadow-md p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Dirección de entrega</h2>
+        <form id="form-checkout" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Dirección completa</label>
+            <textarea id="direccion" rows="4" required placeholder="Calle, número, distrito, ciudad, referencia..."
+              class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition resize-none"></textarea>
+          </div>
+          <button type="submit" id="btn-confirmar"
+            class="w-full bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 active:scale-95 transition-all shadow-md">
+            Confirmar pedido
+          </button>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-md p-6 h-fit">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Resumen del pedido</h2>
+        <ul id="lista-resumen" class="space-y-3 text-sm text-gray-600 mb-4 max-h-64 overflow-y-auto"></ul>
+        <div class="border-t border-gray-200 pt-4 flex justify-between text-xl font-bold">
+          <span>Total</span>
+          <span id="total" class="text-blue-700">S/. 0.00</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bg-blue-900 text-blue-200 text-center py-4 text-sm mt-auto">
+    © 2025 TiendaPC — Sistema universitario
+  </footer>
+
+  <script src="/public/js/api.js"></script>
+  <script src="/public/js/auth.js"></script>
+  <script>
+    if (!requiereLogin()) throw new Error('redirect');
+
+    async function cargarResumen() {
+      try {
+        const res = await api.get('/carrito');
+        if (!res.success || res.data.length === 0) {
+          window.location.href = '/views/carrito.html';
+          return;
+        }
+        document.getElementById('lista-resumen').innerHTML = res.data.map((i) => `
+          <li class="flex justify-between gap-2">
+            <span>${i.nombre} × ${i.cantidad}</span>
+            <span class="font-medium">S/. ${formatPrecio(i.cantidad * i.precio_unitario)}</span>
+          </li>`).join('');
+        document.getElementById('total').textContent = `S/. ${formatPrecio(res.subtotal)}`;
+      } catch (e) {
+        showAlert(e.message);
+      }
+    }
+
+    document.getElementById('form-checkout').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-confirmar');
+      btn.disabled = true;
+      btn.textContent = 'Procesando...';
+      try {
+        const res = await api.post('/pedidos', {
+          direccion: document.getElementById('direccion').value.trim(),
+        });
+        if (res.success) {
+          showAlert(`¡Pedido #${res.data.id} confirmado! Total: S/. ${formatPrecio(res.data.total)}`, 'exito');
+          actualizarContadorCarrito();
+          setTimeout(() => { window.location.href = '/views/index.html'; }, 2500);
+        }
+      } catch (err) {
+        showAlert(err.message || 'Error al confirmar pedido');
+        btn.disabled = false;
+        btn.textContent = 'Confirmar pedido';
+      }
+    });
+
+    cargarResumen();
+  </script>
+</body>
+</html>
+
+
+

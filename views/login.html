@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ingresar — TiendaPC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/public/css/style.css">
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+  <nav class="bg-blue-800 text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="/views/index.html" class="text-xl font-bold tracking-tight flex items-center gap-2">🖥️ TiendaPC</a>
+      <a href="/views/registro.html" class="text-sm hover:text-blue-200 transition">Crear cuenta</a>
+    </div>
+  </nav>
+
+  <main class="flex-1 flex items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md">
+      <div class="bg-white rounded-2xl shadow-lg p-8 animate-fade-in">
+        <div class="text-center mb-8">
+          <p class="text-4xl mb-2">🔐</p>
+          <h1 class="text-2xl font-bold text-gray-900">Bienvenido de nuevo</h1>
+          <p class="text-gray-500 text-sm mt-1">Ingresa a tu cuenta TiendaPC</p>
+        </div>
+
+        <div id="alert" class="hidden"></div>
+
+        <form id="form-login" class="space-y-5">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <input type="email" id="email" required placeholder="tu@email.com"
+              class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
+            <input type="password" id="password" required placeholder="••••••••" minlength="6"
+              class="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+          </div>
+          <button type="submit" id="btn-login"
+            class="w-full bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 active:scale-95 transition-all duration-150 shadow-md">
+            Ingresar
+          </button>
+        </form>
+
+        <p class="text-center text-sm text-gray-500 mt-6">
+          ¿No tienes cuenta?
+          <a href="/views/registro.html" class="text-blue-600 font-medium hover:underline">Regístrate aquí</a>
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bg-blue-900 text-blue-200 text-center py-4 text-sm mt-auto">
+    © 2025 TiendaPC — Sistema universitario
+  </footer>
+
+  <script src="/public/js/api.js"></script>
+  <script src="/public/js/auth.js"></script>
+  <script>
+    if (estaLogueado()) {
+      window.location.href = '/views/index.html';
+    }
+
+    document.getElementById('form-login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-login');
+      btn.disabled = true;
+      btn.textContent = 'Ingresando...';
+
+      try {
+        const res = await api.post('/auth/login', {
+          email: document.getElementById('email').value.trim(),
+          password: document.getElementById('password').value,
+        });
+        if (res.success) {
+          localStorage.setItem('token', res.data.token);
+          localStorage.setItem('usuario', JSON.stringify(res.data.usuario));
+          const redirect = sessionStorage.getItem('redirectAfterLogin') || '/views/index.html';
+          sessionStorage.removeItem('redirectAfterLogin');
+          window.location.href = redirect;
+        } else {
+          showAlert(res.error || 'Error al iniciar sesión');
+        }
+      } catch (err) {
+        showAlert(err.message || 'Error al iniciar sesión');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Ingresar';
+      }
+    });
+  </script>
+</body>
+</html>
+
+
+
+
+
